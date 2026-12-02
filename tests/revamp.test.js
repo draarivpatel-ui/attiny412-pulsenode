@@ -7,7 +7,8 @@ const { execFileSync } = require('node:child_process');
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'assets/sheet.css'), 'utf8');
-const viewerSrc = fs.readFileSync(path.join(root, 'assets/viewer.js'), 'utf8');
+const viewerSrc = fs.readFileSync(path.join(root, "assets/viewer.js"), "utf8");
+const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
 
 const TEXT_EXT = new Set(['.md', '.html', '.css', '.js', '.py', '.csv', '.json', '.svg', '.txt', '.step', '.ino', '.gbr', '.drl', '.kicad_sch', '.kicad_pcb', '.kicad_pro']);
 function* walk(dir) {
@@ -263,4 +264,7 @@ test('build_assets.py parser, connectivity, gerber and drill writers behave', ()
 
 test('python tools stay syntactically valid', () => {
   assert.doesNotThrow(() => execFileSync('python3', ['-m', 'py_compile', path.join(root, 'tools/build_assets.py'), path.join(root, 'tools/generate_pcb.py'), path.join(root, 'tools/audit_pcb.py')]));
+  const req = fs.readFileSync(path.join(root, 'requirements.txt'), 'utf8');
+  assert.match(req, /^build123d==0\.8\.0$/m, 'CAD dependency is pinned for reproducible builds');
+  assert.match(readme, /python3 -m pip install -r requirements\.txt/, 'README documents the build dependency install');
 });

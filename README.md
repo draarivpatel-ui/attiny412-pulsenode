@@ -37,6 +37,15 @@ A compact 2-layer node built around the 8-pin ATtiny412-SSNR (SOIC-8) microcontr
 - `cad/` 3D assembly (`.step`, `.FCStd`) of the board with envelope bodies for the parts
 - `assets/`, `tools/`, `index.html` the inspector page and the script (`tools/build_assets.py`) that regenerates its data, STL, STEP, Gerbers and hashes from the KiCad file
 
+## Regenerating derived artifacts
+
+The board and schematic generators use only the Python standard library. The CAD, STL and manifest rebuild needs the pinned `build123d` dependency:
+
+```bash
+python3 -m pip install -r requirements.txt
+python3 tools/build_assets.py
+```
+
 ## Interactive Schematic & PCB Viewer
 
 Inspect the schematic and PCB online via KiCanvas:
