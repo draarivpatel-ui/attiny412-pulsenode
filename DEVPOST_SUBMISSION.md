@@ -15,15 +15,13 @@ A transparent KiCad board inspector that turns a compact ATtiny412 sensor node i
 - The readiness proof ties the board analysis, BOM audit, firmware-mode model, exports, and browser self-tests to one SHA-256 digest.
 - The repository includes the KiCad project, firmware, BOM, Gerbers, drill file, STEP and FreeCAD assembly, STL meshes, and a PCB render.
 
-## 60-second judge demo script
+## 30-second judge demo script
 
-1. **0 to 8 seconds:** Open the live demo. When the data loads, point to the title strip: Board reads `36 x 26 x 1.6 mm`, Layers reads `2 copper, FR-4`, and Routing reads `fully routed`.
-2. **8 to 18 seconds:** In Viewer, click `2D board`. The SVG labeled `Board layout drawn from the KiCad file` appears. The inspector lists Outline, Thickness, Footprints, Nets, Track segments, Unrouted, Board volume, and STEP valid.
-3. **18 to 28 seconds:** In `Nets and routing`, click a row marked `routed`. The page lights that net in the 2D board view, and the same selection is reflected in the readiness lab table.
-4. **28 to 40 seconds:** In `Board readiness lab`, click `Ambient auto-dim`, `Breathing pulse`, and `Blinking beacon`. The PWM chart, mode note, and readout change for each firmware mode.
-5. **40 to 50 seconds:** Click `Verify digest`; the proof note starts with `Verified: the displayed SHA-256 recomputed identically`. Click `Tamper demo`; the note explains that the payload claims one extra open connection.
-6. **50 to 56 seconds:** Click `Run self-tests` and point to the pass-count badge. Mention that `JSON`, `CSV`, and `Markdown` export the same canonical proof payload.
-7. **56 to 60 seconds:** Scroll to Downloads and point to Fabrication, 3D and CAD, and KiCad and firmware. Each download row is backed by a repository file and a SHA-256 value when available.
+1. **0 to 8 seconds:** Open the live demo and click **Run 30s Judge Demo** in the first screen. The live proof card computes the routing, placement, BOM cost, firmware duty/current sweep, and SHA-256 verification from the committed board files.
+2. **8 to 14 seconds:** Point to the title strip facts and click `2D board`. The inspector and layout are generated from the same KiCad-derived data rather than retyped marketing claims.
+3. **14 to 20 seconds:** In `Nets and routing`, click a row marked `routed`. The net highlights in the board view and stays synchronized with the readiness lab.
+4. **20 to 25 seconds:** In `Board readiness lab`, switch among `Ambient auto-dim`, `Breathing pulse`, and `Blinking beacon`; then click `Verify digest` and `Tamper demo` to show the proof response.
+5. **25 to 30 seconds:** Click `Run self-tests`, point to the pass-count badge, and mention that JSON, CSV, and Markdown exports share the same canonical proof payload. Downloads remain visible below for fabrication and CAD evidence.
 
 ## Evidence and limits
 

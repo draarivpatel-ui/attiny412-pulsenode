@@ -57,6 +57,33 @@
 </nav>
 
 <main id="main-content">
+  <section class="judge-hero" aria-labelledby="judge-title">
+    <div class="wrap judge-hero-grid">
+      <div class="judge-copy">
+        <span class="judge-eyebrow">Fabrication evidence first</span>
+        <h2 id="judge-title">Audit the board before ordering it</h2>
+        <p class="judge-problem"><strong>Problem:</strong> hardware judges and small-batch builders cannot quickly tell whether a compact sensor node is actually ready to fabricate, so PulseNode computes routing, placement, BOM cost, firmware PWM/current behavior, and a tamper-evident readiness digest from the committed board files.</p>
+        <div class="judge-actions">
+          <button type="button" class="btn primary" id="judge-run" aria-describedby="judge-scenario" disabled>Run 30s Judge Demo</button>
+          <p class="judge-scenario" id="judge-scenario">One click audits pcb.json, bom.csv, and the firmware model locally.</p>
+        </div>
+      </div>
+      <div class="judge-proof" id="judge-proof" role="status" aria-live="polite" aria-atomic="true">
+        <h3>Live proof card</h3>
+        <p id="judge-summary">Board data is loading; the proof button activates when the real files are parsed.</p>
+        <dl class="judge-metrics">
+          <div><dt>Verdict</dt><dd id="judge-verdict">pending</dd></div>
+          <div><dt>Routing</dt><dd id="judge-routing">pending</dd></div>
+          <div><dt>Parts</dt><dd id="judge-parts">pending</dd></div>
+          <div><dt>Firmware sweep</dt><dd id="judge-firmware">pending</dd></div>
+          <div><dt>Node current</dt><dd id="judge-current">pending</dd></div>
+          <div><dt>BOM cost</dt><dd id="judge-bom">pending</dd></div>
+        </dl>
+        <p class="judge-digest" id="judge-digest">Digest pending.</p>
+      </div>
+    </div>
+  </section>
+
   <section class="stage" id="model" aria-label="Board viewer">
     <div class="stage-grid">
       <div class="viewport">
@@ -234,6 +261,85 @@ try {
   const placed = pcb.footprints.length;
   const bomRows = bomText.trim().split(/\r?\n/).slice(1).filter(Boolean).map((l) => l.split(","));
   const bomParts = bomRows.reduce((s, r) => s + (parseInt(r[3], 10) || 0), 0);
+
+  try {
+    const L = await import("./assets/node-lab.js");
+    const judgeBoard = L.analyzeBoard(pcb);
+    const judgeBom = L.parseBom(bomText, judgeBoard.placedRefs);
+    const j = {
+      run: $("#judge-run"), summary: $("#judge-summary"), verdict: $("#judge-verdict"),
+      routing: $("#judge-routing"), parts: $("#judge-parts"), firmware: $("#judge-firmware"),
+      current: $("#judge-current"), bom: $("#judge-bom"), digest: $("#judge-digest"),
+    };
+    j.run.addEventListener("click", () => {
+      j.run.disabled = true;
+      j.run.textContent = "Running judge demo...";
+      j.summary.textContent = "Computing board, BOM, firmware, and digest evidence locally.";
+      setTimeout(() => {
+        try {
+          const state = { mode: 0, net: -1, sample: -1, tamper: 0 };
+          const proof = L.stampProof(L.buildProofPayload(judgeBoard, judgeBom, state));
+          const verified = L.sha256Hex(proof.key) === proof.digest;
+          const ambient = L.sweepMode(0, 13);
+          const bright = ambient[0];
+          const dark = ambient[ambient.length - 1];
+          const durationMs = 30000;
+          const stepMs = 10;
+          const modeMeans = [1, 2].map((mode) => {
+            let sum = 0, min = Infinity, max = -Infinity, samples = 0;
+            for (let t = 0; t < durationMs; t += stepMs) {
+              const pwm = L.pwmAt(mode, 512, t);
+              sum += pwm;
+              samples += 1;
+              if (pwm < min) min = pwm;
+              if (pwm > max) max = pwm;
+            }
+            const mean = sum / samples;
+            return { mode, mean, min, max, dutyPct: (mean / 255) * 100, nodeMa: L.nodeCurrentMa(mode, mean / 255) };
+          });
+          const breathing = modeMeans.find((m) => m.mode === 1);
+          const beacon = modeMeans.find((m) => m.mode === 2);
+          const peakNode = Math.max(
+            L.nodeCurrentMa(0, bright.pwmMean / 255),
+            L.nodeCurrentMa(1, breathing.max / 255),
+            L.nodeCurrentMa(2, beacon.max / 255),
+          );
+          const issues = [];
+          if (judgeBoard.missingTotal) issues.push(`${judgeBoard.missingTotal} open connections`);
+          if (judgeBoard.lonelyNets.length) issues.push(`${judgeBoard.lonelyNets.length} single-pad nets`);
+          if (judgeBom.remainingParts) issues.push(`${judgeBom.remainingParts} BOM parts unplaced`);
+          if (!verified) issues.push("digest mismatch");
+          const ready = issues.length === 0;
+          j.verdict.textContent = ready ? "static checks pass" : "review required";
+          j.routing.textContent = `${judgeBoard.missingTotal} open across ${judgeBoard.namedNetCount} nets, ${judgeBoard.trackTotal} tracks`;
+          j.parts.textContent = `${judgeBoard.footprintCount}/${judgeBom.partCount} placed, ${judgeBoard.padTotal} pads`;
+          j.firmware.textContent = `ADC ${bright.adc}/${dark.adc}: ${num(bright.dutyPct, 1)}%/${num(dark.dutyPct, 1)}% duty`;
+          j.current.textContent = `30 s means: breath ${num(breathing.dutyPct, 1)}%, beacon ${num(beacon.dutyPct, 1)}%; peak ${num(peakNode, 1)} mA`;
+          j.bom.textContent = `$${num(judgeBom.totalCost, 2)} total, $${num(judgeBom.remainingCost, 2)} remaining`;
+          j.summary.textContent = ready
+            ? `Static readiness verdict: ${judgeBoard.namedNetCount} nets routed, ${judgeBom.partCount} BOM parts placed, and 30 s firmware sweeps completed from the real pcb.json, bom.csv and mode model.`
+            : `Review required: ${issues.join(", ")}. Values above were still computed from the real files.`;
+          j.digest.textContent = verified
+            ? `sha256 ${proof.digest.slice(0, 20)}... recomputed intact`
+            : "sha256 digest mismatch";
+          j.digest.classList.toggle("is-verified", verified);
+          j.digest.classList.toggle("is-error", !verified);
+        } catch {
+          j.summary.textContent = "Judge demo could not complete in this browser.";
+          j.digest.textContent = "Digest unavailable.";
+          j.digest.classList.remove("is-verified");
+          j.digest.classList.add("is-error");
+        } finally {
+          j.run.disabled = false;
+          j.run.textContent = "Run 30s Judge Demo";
+        }
+      }, 30);
+    });
+    j.summary.textContent = "Press Run 30s Judge Demo to compute the verdict from real board and firmware data.";
+    j.run.disabled = false;
+  } catch (err) {
+    console.warn("judge demo unavailable:", err);
+  }
 
   // ---- title block and banner, all from the data
   $("#tb-size").textContent = `${pcb.cad.size[0]} x ${pcb.cad.size[1]} x ${pcb.cad.size[2]} mm`;
