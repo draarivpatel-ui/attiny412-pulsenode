@@ -2,11 +2,20 @@
 
 A compact 2-layer node built around the 8-pin ATtiny412-SSNR (SOIC-8) microcontroller: an ambient-light-driven PWM LED with a button, a status LED, and a piezo click. Designed in KiCad 8 format.
 
+**Live demo:** [https://aariv.xyz/attiny412-pulsenode/](https://aariv.xyz/attiny412-pulsenode/) - inspect the real board in 3D and 2D, audit routing, and download fabrication files.
+
 ![ATtiny412 PulseNode PCB Layout](attiny412_pulsenode_pcb.png)
 
 **Live inspector:** `index.html` (served by GitHub Pages at `https://aariv.xyz/attiny412-pulsenode/`) shows the board in 3D and 2D, the net routing status, and every download. It is generated from the KiCad file, so its numbers always match the board.
 
 **Board readiness lab:** the same page carries a deterministic audit section (`assets/node-lab.js`, identical results in the browser and under `node --test`): an 11-net / SOIC-8 pin readiness comparator over the real `pcb.json` nets, a PWM duty and node-current curve that models all three firmware modes across the `0..1023` ADC sweep, a BOM cost audit (`$1.76` total across 12 parts on 12 line items, all 12 placed), a single cached SHA-256 readiness proof shared by the on-page fingerprint and the JSON/CSV/Markdown exports (CSV is formula-injection safe), a fail-closed `#pnlab=` state hash, and an in-page self-test runner. `npm test` runs 420 checks.
+
+## Submission media
+
+- [PCB layout render](attiny412_pulsenode_pcb.png), also shown above.
+- [STEP assembly](cad/attiny412_pulsenode_assembly.step) and [FreeCAD source](cad/attiny412_pulsenode_assembly.FCStd).
+- [Gerber and drill bundle](gerbers/attiny412-pulsenode-gerbers.zip), with individual layers in `gerbers/`.
+- [Devpost submission guide](DEVPOST_SUBMISSION.md) with a grounded 60-second judge script.
 
 ## Current state
 
@@ -45,6 +54,10 @@ The board and schematic generators use only the Python standard library. The CAD
 python3 -m pip install -r requirements.txt
 python3 tools/build_assets.py
 ```
+
+## AI assistance disclosure
+
+AI tools assisted with drafting, implementation, and review. Aariv Patel directed the design, checked the outputs, and remains responsible for the repository. The design has not been physically fabricated or tested on real silicon; automated checks are bounded evidence, not proof of manufacturing success or real-world performance.
 
 ## Interactive Schematic & PCB Viewer
 
